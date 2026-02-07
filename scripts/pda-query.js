@@ -124,7 +124,7 @@ function searchByContainer() {
         code: code,
         type: '塑料托盘',
         location: '1-5-12-1',
-        status: '已入库',
+        status: '占用',
         materials: [
             { code: 'WL-2024-001', name: '物料A', qty: 50 },
             { code: 'WL-2024-002', name: '物料B', qty: 30 }
@@ -168,7 +168,7 @@ function searchByLocation() {
     const result = {
         code: locationCode,
         area: '库区A',
-        status: '已占用',
+        status: '有货',
         container: 'TP-001',
         materials: [
             { code: 'WL-2024-001', name: '物料A', qty: 50 },
