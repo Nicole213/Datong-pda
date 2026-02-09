@@ -1,18 +1,9 @@
 // PDA首页脚本
 document.addEventListener('DOMContentLoaded', function() {
-    // 检查登录状态
-    const isLoggedIn = sessionStorage.getItem('pdaIsLoggedIn');
-    if (!isLoggedIn) {
-        // 未登录，跳转到登录页面
-        window.location.href = 'login.html';
-        return;
-    }
+    // 直接显示系统首页，不进行登录验证
 
-    // 显示用户名
-    const username = sessionStorage.getItem('pdaUsername');
-    if (username) {
-        document.getElementById('userName').textContent = username;
-    }
+    // 设置默认用户名
+    document.getElementById('userName').textContent = '操作员';
 
     // 更新当前时间
     updateTime();
