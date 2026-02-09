@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', function() {
             sessionStorage.removeItem('pdaIsLoggedIn');
             sessionStorage.removeItem('pdaUsername');
             // 跳转到登录页
-            window.location.href = 'login.html';
+            window.location.href = 'pages/login.html';
         }
     });
 });
