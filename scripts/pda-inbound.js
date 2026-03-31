@@ -91,7 +91,7 @@ function getStatusClass(status) {
 }
 
 function normalizeQtyNumber(value) {
-    return Math.round(Number(value) * 10) / 10;
+    return Math.round(Number(value) * 100) / 100;
 }
 
 function formatQty(value) {
@@ -100,7 +100,7 @@ function formatQty(value) {
     }
 
     const normalized = normalizeQtyNumber(value);
-    return Number.isInteger(normalized) ? String(normalized) : normalized.toFixed(1);
+    return normalized.toFixed(2).replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1');
 }
 
 function parseInboundQtyValue(rawValue) {
@@ -114,7 +114,7 @@ function parseInboundQtyValue(rawValue) {
     }
 
     const parts = value.split('.');
-    if (parts.length > 2 || (parts[1] && parts[1].length > 1)) {
+    if (parts.length > 2 || (parts[1] && parts[1].length > 2)) {
         return { ok: false, empty: false, qty: 0 };
     }
 
@@ -286,10 +286,10 @@ function renderLineQuantityInputs() {
                     id="lineQty-${lineItem.lineId}"
                     data-line-id="${lineItem.lineId}"
                     min="0"
-                    step="0.1"
+                    step="0.01"
                     inputmode="decimal"
                     value=""
-                    placeholder="请输入入库数量（支持1位小数）"
+                    placeholder="请输入入库数量（支持2位小数）"
                 >
             </div>
         `;
@@ -321,7 +321,7 @@ function addMaterial() {
     });
 
     if (invalidInput) {
-        alert('入库数量仅支持整数或1位小数');
+        alert('入库数量仅支持整数或2位小数');
         invalidInput.focus();
         return;
     }

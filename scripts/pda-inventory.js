@@ -5,6 +5,42 @@ let materials = [];
 
 const IMAGE_TONES = ['#667eea', '#ff9f43', '#43b05c', '#d05656', '#3e8ed0'];
 
+function normalizeQtyNumber(value) {
+    return Math.round(Number(value) * 100) / 100;
+}
+
+function formatQty(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+        return '-';
+    }
+
+    const normalized = normalizeQtyNumber(value);
+    return normalized.toFixed(2).replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1');
+}
+
+function parseInventoryQtyValue(rawValue) {
+    const value = String(rawValue || '').trim();
+    if (!value) {
+        return { ok: false, empty: true, qty: 0 };
+    }
+
+    if (!/^\d*(\.\d*)?$/.test(value) || value === '.') {
+        return { ok: false, empty: false, qty: 0 };
+    }
+
+    const parts = value.split('.');
+    if (parts.length > 2 || (parts[1] && parts[1].length > 2)) {
+        return { ok: false, empty: false, qty: 0 };
+    }
+
+    const qty = Number(value);
+    if (!Number.isFinite(qty) || qty < 0) {
+        return { ok: false, empty: false, qty: 0 };
+    }
+
+    return { ok: true, empty: false, qty: normalizeQtyNumber(qty) };
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     loadInventoryPlan();
 
@@ -44,7 +80,8 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('confirmAddBtn').addEventListener('click', confirmAddMaterial);
     document.getElementById('cancelAddBtn').addEventListener('click', function() {
         closeModal('addMaterialModal');
-    });    document.getElementById('closeImagePreviewBtn').addEventListener('click', function() {
+    });
+    document.getElementById('closeImagePreviewBtn').addEventListener('click', function() {
         closeModal('imagePreviewModal');
     });
     document.getElementById('imagePreviewModal').addEventListener('click', function(event) {
@@ -187,9 +224,9 @@ function renderMaterials() {
         const isNewTag = material.isNew ? '<span class="material-tag new">新增</span>' : '';
         const statusText = getMaterialStatusText(material);
         const statusClass = needInventory ? material.status : 'not-required';
-        const diff = material.inventoryQty !== null ? material.inventoryQty - material.bookQty : 0;
+        const diff = material.inventoryQty !== null ? normalizeQtyNumber(material.inventoryQty - material.bookQty) : 0;
         const diffClass = diff > 0 ? 'diff-positive' : (diff < 0 ? 'diff-negative' : '');
-        const diffText = diff > 0 ? '+' + diff : diff;
+        const diffText = diff > 0 ? '+' + formatQty(diff) : formatQty(diff);
 
         let inventoryResult = '-';
         let resultClass = '';
@@ -221,11 +258,11 @@ function renderMaterials() {
                         ${needInventory ? `
                             <div class="material-info">
                                 <label>账面数量：</label>
-                                <span>${material.bookQty}</span>
+                                <span>${formatQty(material.bookQty)}</span>
                             </div>
                             <div class="material-info">
                                 <label>盘点数量：</label>
-                                <span>${material.inventoryQty !== null ? material.inventoryQty : '-'}</span>
+                                <span>${material.inventoryQty !== null ? formatQty(material.inventoryQty) : '-'}</span>
                             </div>
                             ${material.inventoryQty !== null ? `
                                 <div class="material-info">
@@ -329,12 +366,12 @@ function showInventoryModal(index) {
 
     document.getElementById('modalMaterialCode').textContent = material.code;
     document.getElementById('modalMaterialName').textContent = material.name;
-    document.getElementById('modalBookQty').textContent = material.bookQty;
+    document.getElementById('modalBookQty').textContent = formatQty(material.bookQty);
 
     if (material.isNew) {
         document.getElementById('inventoryQty').value = '';
     } else {
-        document.getElementById('inventoryQty').value = material.inventoryQty !== null ? material.inventoryQty : material.bookQty;
+        document.getElementById('inventoryQty').value = material.inventoryQty !== null ? formatQty(material.inventoryQty) : formatQty(material.bookQty);
     }
 
     showModal('inventoryModal');
@@ -370,13 +407,13 @@ function confirmInventory() {
         return;
     }
 
-    const qty = parseInt(qtyInput, 10);
-    if (isNaN(qty) || qty < 0) {
-        alert('请输入有效数量');
+    const parsedQty = parseInventoryQtyValue(qtyInput);
+    if (!parsedQty.ok) {
+        alert('请输入有效数量，最多支持2位小数');
         return;
     }
 
-    materials[index].inventoryQty = qty;
+    materials[index].inventoryQty = parsedQty.qty;
     materials[index].isInventoried = true;
     materials[index].status = 'completed';
     materials[index].highlighted = false;
@@ -387,15 +424,15 @@ function confirmInventory() {
 
 function confirmAddMaterial() {
     const code = document.getElementById('newMaterialCode').value.trim();
-    const qty = parseInt(document.getElementById('newMaterialQty').value, 10);
+    const parsedQty = parseInventoryQtyValue(document.getElementById('newMaterialQty').value);
 
     if (!code) {
         alert('请扫描物料编码');
         return;
     }
 
-    if (isNaN(qty) || qty <= 0) {
-        alert('请输入有效数量');
+    if (!parsedQty.ok || parsedQty.qty <= 0) {
+        alert('请输入有效数量，最多支持2位小数');
         return;
     }
 
@@ -403,7 +440,7 @@ function confirmAddMaterial() {
         code: code,
         name: '物料名称-' + code,
         bookQty: 0,
-        inventoryQty: qty,
+        inventoryQty: parsedQty.qty,
         isInventoried: true,
         status: 'completed',
         imageTone: IMAGE_TONES[materials.length % IMAGE_TONES.length]
