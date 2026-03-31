@@ -13,7 +13,7 @@
         <div class="pda-header">
             <button class="back-btn" onclick="history.back()">← 返回</button>
             <h1>盘点作业</h1>
-            <div class="port-badge" id="portBadge">盘点口 1</div>
+            <div class="port-badge" id="portBadge">盘点口 -</div>
         </div>
 
         <!-- 盘点计划信息 -->
@@ -28,8 +28,16 @@
                 <span id="planScope">-</span>
             </div>
             <div class="info-row">
+                <label>状态：</label>
+                <span id="planStatus">-</span>
+            </div>
+            <div class="info-row">
                 <label>负责人：</label>
                 <span id="planOwner">-</span>
+            </div>
+            <div class="info-row">
+                <label>计划盘点时间：</label>
+                <span id="planTime">-</span>
             </div>
         </div>
 
@@ -146,37 +154,27 @@
         </div>
     </div>
 
-    <!-- 选择库位弹窗 -->
-    <div class="modal" id="locationModal">
-        <div class="modal-content">
+    <!-- 物料图片预览弹窗 -->
+    <div class="modal" id="imagePreviewModal">
+        <div class="modal-content image-preview-modal">
             <div class="modal-header">
-                <h3>选择入库库位</h3>
+                <h3>物料图片</h3>
             </div>
-            <div class="modal-body">
-                <div class="success-msg">✓ 盘点完成！</div>
-                <div class="info-row">
-                    <label>容器编码：</label>
-                    <span id="modalContainerCode">-</span>
-                </div>
-                <div class="info-row">
-                    <label>容器类型：</label>
-                    <span id="modalContainerType">-</span>
-                </div>
-                <div class="form-group">
-                    <label>选择入库库位：</label>
-                    <select class="form-select" id="locationSelect">
-                        <option value="">请选择库位</option>
-                    </select>
-                    <div class="help-text">系统已推荐适配该容器的空库位</div>
+            <div class="modal-body image-preview-body">
+                <img id="previewImage" class="preview-image" src="" alt="物料图片大图">
+                <div class="preview-meta">
+                    <div class="preview-code" id="previewMaterialCode">-</div>
+                    <div class="preview-name" id="previewMaterialName">-</div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="modal-btn primary" id="confirmLocationBtn">确认入库</button>
-                <button class="modal-btn secondary" id="cancelLocationBtn">取消</button>
+                <button class="modal-btn primary" id="closeImagePreviewBtn">关闭</button>
             </div>
         </div>
     </div>
 
+
+    <script src="../scripts/pda-inventory-data.js"></script>
     <script src="../scripts/pda-inventory.js"></script>
 </body>
 </html>

@@ -1,0 +1,261 @@
+/* 盘点计划列表页面 */
+.inventory-plan-page {
+    padding-bottom: 24px;
+}
+
+.active-plan-card {
+    background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+}
+
+.active-plan-summary {
+    color: #445;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.summary-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.summary-label {
+    color: #778;
+    white-space: nowrap;
+}
+
+.summary-value {
+    color: #2f3268;
+}
+
+.active-port-trigger {
+    padding: 0;
+    border: none;
+    background: none;
+    color: #5668d8;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.plan-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 12px 16px 24px;
+}
+
+.plan-card {
+    background: white;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 10px 24px rgba(102, 126, 234, 0.10);
+    border: 2px solid transparent;
+}
+
+.plan-card.is-clickable {
+    cursor: pointer;
+}
+
+.plan-card.is-running {
+    border-color: #7ab7f0;
+    box-shadow: 0 12px 28px rgba(65, 151, 218, 0.18);
+}
+
+.plan-card.is-paused {
+    border-color: #f0c36d;
+    box-shadow: 0 12px 28px rgba(240, 171, 78, 0.14);
+}
+
+.plan-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.plan-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #2f3268;
+}
+
+.plan-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.status-badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-badge.pending {
+    background: #fff4e5;
+    color: #b36a00;
+}
+
+.status-badge.running {
+    background: #eef8ff;
+    color: #2879ad;
+}
+
+.status-badge.paused {
+    background: #fff1f1;
+    color: #d05656;
+}
+
+.plan-field-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.plan-field-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.plan-field-label {
+    color: #8c90a3;
+    white-space: nowrap;
+}
+
+.plan-field-value {
+    color: #333;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.plan-port-chip {
+    margin-top: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(102, 126, 234, 0.08);
+    color: #5668d8;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+}
+
+.plan-port-chip.is-editable {
+    cursor: pointer;
+    background: rgba(86, 104, 216, 0.12);
+}
+
+.plan-entry-tip {
+    margin-top: 10px;
+    color: #2879ad;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.plan-action-row {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.plan-action-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.plan-action-btn:disabled {
+    background: #d8dbe8;
+    color: #8b90a8;
+    cursor: not-allowed;
+}
+
+.plan-action-btn.start {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.plan-action-btn.pause {
+    background: linear-gradient(135deg, #ff9f43 0%, #ff7b54 100%);
+}
+
+.plan-action-btn.resume {
+    background: linear-gradient(135deg, #43b05c 0%, #2f9d61 100%);
+    color: #ffffff;
+}
+
+.plan-action-btn.resume:disabled {
+    background: linear-gradient(135deg, #43b05c 0%, #2f9d61 100%);
+    color: #ffffff;
+    opacity: 0.45;
+}
+
+.action-note {
+    margin-top: 10px;
+    color: #a06100;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.plan-plain-text {
+    color: #333;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.port-hint {
+    min-height: 44px;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    background: #f7f8fc;
+    color: #666;
+}
+
+.port-hint.warning {
+    background: #fff4e5;
+    color: #a06100;
+}
+
+.port-hint.info {
+    background: #eef8ff;
+    color: #2879ad;
+}
+
+.empty-state {
+    background: white;
+    margin: 12px 16px;
+    padding: 28px 16px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.empty-state-title {
+    color: #333;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.empty-state-text {
+    color: #666;
+    font-size: 13px;
+}

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>盘点计划列表 - PDA</title>
+    <link rel="stylesheet" href="../styles/pda-common.css">
+    <link rel="stylesheet" href="../styles/pda-inventory-plan-list.css">
+</head>
+<body>
+    <div class="pda-container inventory-plan-page">
+        <div class="pda-header">
+            <button class="back-btn" onclick="history.back()">← 返回</button>
+            <h1>盘点计划列表</h1>
+            <div class="port-badge" id="planCountBadge">0 个</div>
+        </div>
+
+        <div class="info-card active-plan-card" id="activePlanCard" style="display: none;">
+            <div class="card-title">当前执行中计划</div>
+            <div class="active-plan-summary" id="activePlanSummary"></div>
+        </div>
+
+        <div class="empty-state" id="emptyPlanState" style="display: none;">
+            <div class="empty-state-title">暂无可执行的盘点计划</div>
+            <div class="empty-state-text">当前没有状态为待执行、执行中或已暂停的盘点计划。</div>
+        </div>
+
+        <div class="plan-list" id="planList"></div>
+    </div>
+
+    <div class="modal" id="portModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="portModalTitle">选择盘点口</h3>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>盘点计划：</label>
+                    <div class="plan-plain-text" id="portPlanName">-</div>
+                </div>
+                <div class="form-group">
+                    <label>选择盘点口：</label>
+                    <select class="form-select" id="inventoryPortSelect"></select>
+                </div>
+                <div class="port-hint" id="portHint"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn secondary" id="cancelPortActionBtn">取消</button>
+                <button class="modal-btn primary" id="confirmPortActionBtn">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="planActionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="planActionTitle">计划操作确认</h3>
+            </div>
+            <div class="modal-body">
+                <div class="warning-msg" id="planActionMessage"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn secondary" id="cancelPlanActionBtn">取消</button>
+                <button class="modal-btn primary" id="confirmPlanActionBtn">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../scripts/pda-inventory-data.js"></script>
+    <script src="../scripts/pda-inventory-plan-list.js"></script>
+</body>
+</html>

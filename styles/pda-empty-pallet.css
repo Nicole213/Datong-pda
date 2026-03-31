@@ -1,0 +1,47 @@
+.empty-pallet-page {
+    padding-bottom: 24px;
+}
+
+.guide-card {
+    background: linear-gradient(180deg, #ffffff 0%, #fffaf4 100%);
+}
+
+.guide-text {
+    color: #6a645d;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.hero-scan-card {
+    background: linear-gradient(180deg, #ffffff 0%, #fff8ef 100%);
+    border: 1px solid rgba(255, 159, 67, 0.16);
+}
+
+.warning-msg {
+    background: #fff4e5;
+    color: #9a5a00;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.confirm-tip {
+    margin-bottom: 14px;
+}
+
+.confirm-code-box {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #fff8ef;
+    border: 1px solid #ffd9ad;
+    color: #a05a00;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 1px;
+}
+
+.recent-card {
+    border-left: 4px solid #43b05c;
+}

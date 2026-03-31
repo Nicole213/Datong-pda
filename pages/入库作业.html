@@ -9,14 +9,12 @@
 </head>
 <body>
     <div class="pda-container">
-        <!-- 头部 -->
         <div class="pda-header">
             <button class="back-btn" onclick="history.back()">← 返回</button>
             <h1>入库作业</h1>
             <div class="port-badge" id="portBadge">入库口 1</div>
         </div>
 
-        <!-- 入库单信息 -->
         <div class="info-card">
             <div class="card-title">入库单信息</div>
             <div class="info-row">
@@ -24,20 +22,17 @@
                 <span id="orderNo">-</span>
             </div>
             <div class="info-row">
-                <label>计划数量：</label>
-                <span id="plannedQty">-</span>
+                <label>入库类型：</label>
+                <span id="orderType">-</span>
             </div>
             <div class="info-row">
-                <label>已入库：</label>
-                <span id="inboundQty" class="text-success">-</span>
+                <label>状态：</label>
+                <span id="orderStatus">-</span>
             </div>
-            <div class="info-row">
-                <label>待入库：</label>
-                <span id="pendingQty" class="text-warning">-</span>
-            </div>
+            <div class="card-subtitle">物料信息</div>
+            <div id="orderMaterialList" class="order-material-list"></div>
         </div>
 
-        <!-- 扫描容器 -->
         <div class="scan-card">
             <div class="card-title">
                 <span>扫描容器编码</span>
@@ -50,7 +45,6 @@
             <div class="help-text">请使用PDA扫描容器条码</div>
         </div>
 
-        <!-- 容器信息（扫码后显示） -->
         <div class="info-card" id="containerInfo" style="display: none;">
             <div class="card-title">当前容器</div>
             <div class="info-row">
@@ -58,12 +52,9 @@
                 <span id="currentContainer" class="text-primary">-</span>
             </div>
             <div class="card-subtitle">推荐存储物料</div>
-            <div id="recommendList" class="material-list">
-                <!-- 推荐物料动态生成 -->
-            </div>
+            <div id="recommendList" class="material-list"></div>
         </div>
 
-        <!-- 扫描物料 -->
         <div class="scan-card" id="materialScan" style="display: none;">
             <div class="card-title">
                 <span>扫描物料编码</span>
@@ -73,55 +64,41 @@
                 <input type="text" class="scan-input" id="materialCode" placeholder="请扫描物料编码" autocomplete="off">
                 <button class="scan-btn" id="scanMaterialBtn">扫描</button>
             </div>
-            <div class="quantity-input-group">
-                <div class="quantity-label">入库数量：</div>
-                <div class="quantity-row">
-                    <input type="number" class="quantity-input" id="quantity" min="1" value="1">
-                    <button class="add-btn" id="addMaterialBtn">添加</button>
-                </div>
+            <div class="quantity-input-group" id="lineQuantityGroup" style="display: none;">
+                <div class="quantity-label">行ID-入库数量：</div>
+                <div id="lineQuantityList" class="line-quantity-list"></div>
+                <button class="add-btn line-add-btn full-width" id="addMaterialBtn">添加</button>
             </div>
         </div>
 
-        <!-- 已扫描物料列表 -->
         <div class="info-card" id="scannedMaterials" style="display: none;">
             <div class="card-title">已扫描物料</div>
-            <div id="materialList" class="scanned-list">
-                <!-- 已扫描物料动态生成 -->
-            </div>
+            <div id="materialList" class="scanned-list"></div>
         </div>
 
-        <!-- 操作按钮 -->
         <div class="action-bar" id="actionBar" style="display: none;">
-            <label class="checkbox-label">
-                <input type="checkbox" id="fullPallet">
-                <span>标记满托</span>
-            </label>
             <button class="primary-btn" id="confirmBtn">确认组盘</button>
+            <button class="secondary-btn full-width exception-btn" id="emptyInboundBtn">无物料入库</button>
         </div>
     </div>
 
-    <!-- 选择库位弹窗 -->
-    <div class="modal" id="locationModal">
+    <div class="modal" id="containerMismatchModal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>选择入库库位</h3>
+                <h3>容器校验提示</h3>
             </div>
             <div class="modal-body">
-                <div class="success-msg">✓ 组盘成功！</div>
-                <div class="form-group">
-                    <label>选择库位：</label>
-                    <select class="form-select" id="locationSelect">
-                        <option value="">请选择库位</option>
-                    </select>
-                </div>
+                <div class="warning-msg">该容器“<span id="mismatchContainerCode">-</span>”不是当前入库单所分配的容器，还要继续组盘吗？</div>
+                <div class="assigned-container-tip">当前入库单分配容器：<span id="assignedContainerText">-</span></div>
             </div>
             <div class="modal-footer">
-                <button class="modal-btn primary" id="confirmLocationBtn">确认入库</button>
-                <button class="modal-btn secondary" id="cancelLocationBtn">取消</button>
+                <button class="modal-btn secondary" id="cancelMismatchBtn">取消</button>
+                <button class="modal-btn primary" id="confirmMismatchBtn">确认</button>
             </div>
         </div>
     </div>
 
+    <script src="../scripts/pda-inbound-data.js"></script>
     <script src="../scripts/pda-inbound.js"></script>
 </body>
 </html>

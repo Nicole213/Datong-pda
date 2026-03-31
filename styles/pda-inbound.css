@@ -1,4 +1,66 @@
 /* 入库作业样式 */
+.order-material-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.order-material-item {
+    background: rgba(102, 126, 234, 0.05);
+    border: 1px solid rgba(102, 126, 234, 0.10);
+    border-radius: 12px;
+    padding: 12px;
+}
+
+.order-material-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.order-material-code {
+    font-weight: 700;
+    color: #333;
+}
+
+.order-material-name {
+    color: #666;
+    font-size: 12px;
+    margin-top: 3px;
+}
+
+.order-material-qty {
+    background: white;
+    border: 1px solid #dbe3ff;
+    border-radius: 999px;
+    padding: 6px 10px;
+    color: #4b5fd1;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.warning-msg {
+    background: #fff4e5;
+    color: #9a5a00;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 12px;
+}
+
+.assigned-container-tip {
+    color: #666;
+    font-size: 13px;
+}
+
+.assigned-container-tip span {
+    color: #333;
+    font-weight: 600;
+}
+
 .quantity-input-group {
     margin-top: 12px;
 }
@@ -9,23 +71,56 @@
     margin-bottom: 8px;
 }
 
-.quantity-row {
+.line-quantity-list {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    gap: 10px;
 }
 
-.quantity-input {
-    flex: 1;
+.line-quantity-row {
+    background: #f9f9f9;
+    border: 1px solid #ebedf5;
+    border-radius: 10px;
+    padding: 12px;
+}
+
+.line-quantity-row-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.line-quantity-label {
+    color: #333;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.line-quantity-meta {
+    color: #999;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.line-quantity-input {
+    width: 100%;
     padding: 12px;
     border: 2px solid #e0e0e0;
     border-radius: 8px;
     font-size: 16px;
     outline: none;
+    background: white;
 }
 
-.quantity-input:focus {
+.line-quantity-input:focus {
     border-color: #667eea;
+}
+
+.line-add-btn {
+    margin-top: 12px;
+    width: 100%;
 }
 
 .add-btn {
@@ -44,7 +139,6 @@
     opacity: 0.8;
 }
 
-/* 物料列表 */
 .material-list {
     display: flex;
     flex-direction: column;
@@ -80,7 +174,15 @@
     font-size: 13px;
 }
 
-/* 已扫描物料列表 */
+.empty-material-tip {
+    padding: 12px;
+    border-radius: 10px;
+    background: #fafafa;
+    border: 1px dashed #d8d8e8;
+    color: #666;
+    font-size: 13px;
+}
+
 .scanned-list {
     display: flex;
     flex-direction: column;
@@ -111,6 +213,12 @@
     font-size: 13px;
 }
 
+.scanned-item .item-line-summary {
+    color: #999;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
 .scanned-item .item-qty {
     color: #667eea;
     font-weight: 600;
@@ -126,4 +234,15 @@
     border-radius: 6px;
     font-size: 12px;
     cursor: pointer;
+}
+
+.exception-btn {
+    background: #fff7ed;
+    color: #c96a10;
+    border: 1px solid #f2c48b;
+    margin-top: 6px;
+}
+
+.exception-btn:active {
+    opacity: 0.85;
 }

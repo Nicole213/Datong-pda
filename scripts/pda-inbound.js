@@ -2,12 +2,12 @@
 let currentOrder = null;
 let currentContainer = null;
 let scannedMaterials = [];
+let pendingContainerCode = '';
+let currentMaterialDraft = null;
 
 document.addEventListener('DOMContentLoaded', function() {
-    // 加载入库单信息
     loadInboundOrder();
 
-    // 扫描容器
     document.getElementById('scanContainerBtn').addEventListener('click', scanContainer);
     document.getElementById('containerCode').addEventListener('keypress', function(e) {
         if (e.key === 'Enter') {
@@ -15,13 +15,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // 清空容器输入
     document.getElementById('clearContainerBtn').addEventListener('click', function() {
         document.getElementById('containerCode').value = '';
         document.getElementById('containerCode').focus();
     });
 
-    // 扫描物料
     document.getElementById('scanMaterialBtn').addEventListener('click', scanMaterial);
     document.getElementById('materialCode').addEventListener('keypress', function(e) {
         if (e.key === 'Enter') {
@@ -29,38 +27,103 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // 清空物料输入
     document.getElementById('clearMaterialBtn').addEventListener('click', function() {
         document.getElementById('materialCode').value = '';
+        resetLineQuantityInputs();
         document.getElementById('materialCode').focus();
     });
 
-    // 添加物料
     document.getElementById('addMaterialBtn').addEventListener('click', addMaterial);
-
-    // 确认组盘
     document.getElementById('confirmBtn').addEventListener('click', confirmPallet);
-
-    // 确认入库
-    document.getElementById('confirmLocationBtn').addEventListener('click', confirmInbound);
-    document.getElementById('cancelLocationBtn').addEventListener('click', function() {
-        closeModal('locationModal');
-    });
+    document.getElementById('emptyInboundBtn').addEventListener('click', handleEmptyInbound);
+    document.getElementById('confirmMismatchBtn').addEventListener('click', continueWithMismatchedContainer);
+    document.getElementById('cancelMismatchBtn').addEventListener('click', closeContainerMismatchModal);
 });
 
 function loadInboundOrder() {
-    // 模拟加载入库单数据
-    currentOrder = {
-        orderNo: 'RK-2024-001',
-        plannedQty: 100,
-        inboundQty: 60,
-        pendingQty: 40
-    };
+    const selectedOrder = window.PDAInboundStore.getSelectedOrder();
+    if (!selectedOrder) {
+        alert('请先选择入库单');
+        window.location.href = './选择入库单.html';
+        return;
+    }
 
+    currentOrder = selectedOrder;
+    renderOrderInfo();
+}
+
+function renderOrderInfo() {
     document.getElementById('orderNo').textContent = currentOrder.orderNo;
-    document.getElementById('plannedQty').textContent = currentOrder.plannedQty;
-    document.getElementById('inboundQty').textContent = currentOrder.inboundQty;
-    document.getElementById('pendingQty').textContent = currentOrder.pendingQty;
+    document.getElementById('orderType').textContent = currentOrder.inboundType;
+
+    const orderStatus = document.getElementById('orderStatus');
+    orderStatus.textContent = currentOrder.status;
+    orderStatus.className = getStatusClass(currentOrder.status);
+
+    const materialListHtml = currentOrder.materials.map(function(material) {
+        return `
+            <div class="order-material-item">
+                <div class="order-material-head">
+                    <div>
+                        <div class="order-material-code">${material.code}</div>
+                        <div class="order-material-name">${material.name}</div>
+                    </div>
+                    <div class="order-material-qty">${formatQty(material.inboundQty)}/${formatQty(material.plannedQty)}</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    document.getElementById('orderMaterialList').innerHTML = materialListHtml;
+}
+
+function getStatusClass(status) {
+    if (status === '待入库') {
+        return 'text-warning';
+    }
+    if (status === '入库中') {
+        return 'text-primary';
+    }
+    if (status === '已完成') {
+        return 'text-success';
+    }
+    return '';
+}
+
+function normalizeQtyNumber(value) {
+    return Math.round(Number(value) * 10) / 10;
+}
+
+function formatQty(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+        return '0';
+    }
+
+    const normalized = normalizeQtyNumber(value);
+    return Number.isInteger(normalized) ? String(normalized) : normalized.toFixed(1);
+}
+
+function parseInboundQtyValue(rawValue) {
+    const value = String(rawValue || '').trim();
+    if (!value) {
+        return { ok: false, empty: true, qty: 0 };
+    }
+
+    if (!/^\d*(\.\d*)?$/.test(value) || value === '.') {
+        return { ok: false, empty: false, qty: 0 };
+    }
+
+    const parts = value.split('.');
+    if (parts.length > 2 || (parts[1] && parts[1].length > 1)) {
+        return { ok: false, empty: false, qty: 0 };
+    }
+
+    const qty = Number(value);
+    if (!Number.isFinite(qty) || qty < 0) {
+        return { ok: false, empty: false, qty: 0 };
+    }
+
+    return { ok: true, empty: false, qty: normalizeQtyNumber(qty) };
 }
 
 function scanContainer() {
@@ -70,40 +133,97 @@ function scanContainer() {
         return;
     }
 
-    // 模拟扫描容器
+    if (!isAssignedContainer(code)) {
+        showContainerMismatchModal(code);
+        return;
+    }
+
+    applyContainerScan(code);
+}
+
+function normalizeContainerCode(code) {
+    return (code || '').trim().toUpperCase();
+}
+
+function isAssignedContainer(code) {
+    const assignedContainers = currentOrder.assignedContainers || [];
+    if (!assignedContainers.length) {
+        return true;
+    }
+
+    const normalizedCode = normalizeContainerCode(code);
+    return assignedContainers.some(function(item) {
+        return normalizeContainerCode(item) === normalizedCode;
+    });
+}
+
+function showContainerMismatchModal(code) {
+    pendingContainerCode = code;
+    document.getElementById('mismatchContainerCode').textContent = code;
+    document.getElementById('assignedContainerText').textContent = (currentOrder.assignedContainers || []).join('、') || '未配置';
+    document.getElementById('containerMismatchModal').classList.add('active');
+}
+
+function closeContainerMismatchModal() {
+    pendingContainerCode = '';
+    document.getElementById('containerMismatchModal').classList.remove('active');
+    document.getElementById('containerCode').focus();
+}
+
+function continueWithMismatchedContainer() {
+    const code = pendingContainerCode;
+    document.getElementById('containerMismatchModal').classList.remove('active');
+    pendingContainerCode = '';
+    if (code) {
+        applyContainerScan(code);
+    }
+}
+
+function applyContainerScan(code) {
     currentContainer = {
         code: code,
-        recommendMaterials: [
-            { code: 'WL-2024-001', name: '物料A', qty: 20 },
-            { code: 'WL-2024-002', name: '物料B', qty: 20 }
-        ]
+        recommendMaterials: currentOrder.materials
+            .map(function(material) {
+                return {
+                    code: material.code,
+                    name: material.name,
+                    qty: normalizeQtyNumber(Math.max(material.plannedQty - material.inboundQty, 0))
+                };
+            })
+            .filter(function(material) {
+                return material.qty > 0;
+            })
     };
 
-    // 显示容器信息
     document.getElementById('currentContainer').textContent = currentContainer.code;
     document.getElementById('containerInfo').style.display = 'block';
     document.getElementById('materialScan').style.display = 'block';
     document.getElementById('actionBar').style.display = 'block';
 
-    // 显示推荐物料
     renderRecommendMaterials();
 
-    // 清空输入并聚焦到物料扫描
     document.getElementById('containerCode').value = '';
     document.getElementById('materialCode').focus();
 }
 
 function renderRecommendMaterials() {
-    const html = currentContainer.recommendMaterials.map(m => `
-        <div class="material-item">
-            <div class="item-header">
-                <span class="item-code">${m.code}</span>
-                <span class="item-qty">${m.qty}</span>
+    const recommendList = document.getElementById('recommendList');
+    if (!currentContainer.recommendMaterials.length) {
+        recommendList.innerHTML = '<div class="empty-material-tip">当前入库单暂无待入推荐物料，可继续补录或执行异常入库。</div>';
+        return;
+    }
+
+    recommendList.innerHTML = currentContainer.recommendMaterials.map(function(material) {
+        return `
+            <div class="material-item">
+                <div class="item-header">
+                    <span class="item-code">${material.code}</span>
+                    <span class="item-qty">推荐入库数：${formatQty(material.qty)}</span>
+                </div>
+                <div class="item-name">${material.name}</div>
             </div>
-            <div class="item-name">${m.name}</div>
-        </div>
-    `).join('');
-    document.getElementById('recommendList').innerHTML = html;
+        `;
+    }).join('');
 }
 
 function scanMaterial() {
@@ -113,59 +233,176 @@ function scanMaterial() {
         return;
     }
 
-    // 模拟查询物料信息
-    const material = {
+    const orderMaterial = currentOrder.materials.find(function(material) {
+        return material.code === code;
+    });
+
+    currentMaterialDraft = {
         code: code,
-        name: '物料名称-' + code
+        name: orderMaterial ? orderMaterial.name : '物料名称-' + code,
+        lineItems: getMaterialLineItems(orderMaterial)
     };
 
-    // 不清空物料编码输入框，只重置数量并聚焦
-    document.getElementById('quantity').value = '1';
-    document.getElementById('quantity').focus();
+    renderLineQuantityInputs();
+}
+
+function getMaterialLineItems(orderMaterial) {
+    if (orderMaterial && Array.isArray(orderMaterial.lineItems) && orderMaterial.lineItems.length) {
+        return orderMaterial.lineItems.map(function(lineItem) {
+            return {
+                lineId: lineItem.lineId,
+                plannedQty: lineItem.plannedQty,
+                inboundQty: lineItem.inboundQty
+            };
+        });
+    }
+
+    return [{
+        lineId: '10001',
+        plannedQty: orderMaterial ? orderMaterial.plannedQty : 0,
+        inboundQty: orderMaterial ? orderMaterial.inboundQty : 0
+    }];
+}
+
+function renderLineQuantityInputs() {
+    const group = document.getElementById('lineQuantityGroup');
+    const list = document.getElementById('lineQuantityList');
+    if (!currentMaterialDraft) {
+        group.style.display = 'none';
+        list.innerHTML = '';
+        return;
+    }
+
+    list.innerHTML = currentMaterialDraft.lineItems.map(function(lineItem) {
+        return `
+            <div class="line-quantity-row">
+                <div class="line-quantity-row-header">
+                    <label class="line-quantity-label" for="lineQty-${lineItem.lineId}">${lineItem.lineId}-入库数量</label>
+
+                </div>
+                <input
+                    type="number"
+                    class="line-quantity-input"
+                    id="lineQty-${lineItem.lineId}"
+                    data-line-id="${lineItem.lineId}"
+                    min="0"
+                    step="0.1"
+                    inputmode="decimal"
+                    value=""
+                    placeholder="请输入入库数量（支持1位小数）"
+                >
+            </div>
+        `;
+    }).join('');
+
+    group.style.display = 'block';
+    const firstInput = document.querySelector('.line-quantity-input');
+    if (firstInput) {
+        firstInput.focus();
+    }
+}
+
+function resetLineQuantityInputs() {
+    currentMaterialDraft = null;
+    document.getElementById('lineQuantityGroup').style.display = 'none';
+    document.getElementById('lineQuantityList').innerHTML = '';
 }
 
 function addMaterial() {
-    const code = document.getElementById('materialCode').value.trim();
-    const qty = parseInt(document.getElementById('quantity').value);
-
-    if (!code) {
+    if (!currentMaterialDraft) {
         alert('请先扫描物料编码');
         return;
     }
 
-    if (!qty || qty <= 0) {
-        alert('请输入有效数量');
+    const quantityInputs = Array.from(document.querySelectorAll('.line-quantity-input'));
+    const invalidInput = quantityInputs.find(function(input) {
+        const parsedQty = parseInboundQtyValue(input.value);
+        return !parsedQty.ok && !parsedQty.empty;
+    });
+
+    if (invalidInput) {
+        alert('入库数量仅支持整数或1位小数');
+        invalidInput.focus();
         return;
     }
 
-    // 添加到已扫描列表
-    scannedMaterials.push({
-        code: code,
-        name: '物料名称-' + code,
-        qty: qty
+    const lineEntries = quantityInputs.map(function(input) {
+        const parsedQty = parseInboundQtyValue(input.value);
+        return {
+            lineId: input.dataset.lineId,
+            qty: parsedQty.ok ? parsedQty.qty : 0
+        };
+    }).filter(function(entry) {
+        return entry.qty > 0;
     });
 
-    // 显示已扫描物料
+    if (!lineEntries.length) {
+        alert('请至少填写一个行ID的入库数量');
+        return;
+    }
+
+    const totalQty = normalizeQtyNumber(lineEntries.reduce(function(sum, entry) {
+        return sum + entry.qty;
+    }, 0));
+
+    const existingItem = scannedMaterials.find(function(item) {
+        return item.code === currentMaterialDraft.code;
+    });
+
+    if (existingItem) {
+        existingItem.qty = normalizeQtyNumber(existingItem.qty + totalQty);
+        mergeLineEntries(existingItem.lineEntries, lineEntries);
+    } else {
+        scannedMaterials.push({
+            code: currentMaterialDraft.code,
+            name: currentMaterialDraft.name,
+            qty: totalQty,
+            lineEntries: lineEntries.map(function(entry) {
+                return { lineId: entry.lineId, qty: entry.qty };
+            })
+        });
+    }
+
     document.getElementById('scannedMaterials').style.display = 'block';
     renderScannedMaterials();
 
-    // 清空输入
     document.getElementById('materialCode').value = '';
-    document.getElementById('quantity').value = '1';
+    resetLineQuantityInputs();
     document.getElementById('materialCode').focus();
 }
 
+function mergeLineEntries(targetEntries, newEntries) {
+    newEntries.forEach(function(newEntry) {
+        const matchedEntry = targetEntries.find(function(item) {
+            return item.lineId === newEntry.lineId;
+        });
+
+        if (matchedEntry) {
+            matchedEntry.qty = normalizeQtyNumber(matchedEntry.qty + newEntry.qty);
+        } else {
+            targetEntries.push({ lineId: newEntry.lineId, qty: newEntry.qty });
+        }
+    });
+}
+
 function renderScannedMaterials() {
-    const html = scannedMaterials.map((m, index) => `
-        <div class="scanned-item">
-            <div class="item-info">
-                <div class="item-code">${m.code}</div>
-                <div class="item-name">${m.name}</div>
+    const html = scannedMaterials.map(function(material, index) {
+        const lineSummary = (material.lineEntries || []).map(function(entry) {
+            return entry.lineId + '×' + formatQty(entry.qty);
+        }).join('，');
+
+        return `
+            <div class="scanned-item">
+                <div class="item-info">
+                    <div class="item-code">${material.code}</div>
+                    <div class="item-name">${material.name}</div>
+                    <div class="item-line-summary">行ID：${lineSummary}</div>
+                </div>
+                <span class="item-qty">×${formatQty(material.qty)}</span>
+                <button class="delete-btn" onclick="deleteMaterial(${index})">删除</button>
             </div>
-            <span class="item-qty">×${m.qty}</span>
-            <button class="delete-btn" onclick="deleteMaterial(${index})">删除</button>
-        </div>
-    `).join('');
+        `;
+    }).join('');
     document.getElementById('materialList').innerHTML = html;
 }
 
@@ -178,68 +415,97 @@ function deleteMaterial(index) {
 }
 
 function confirmPallet() {
+    if (!currentContainer) {
+        alert('请先扫描容器编码');
+        return;
+    }
+
     if (scannedMaterials.length === 0) {
         alert('请先扫描物料');
         return;
     }
 
-    // 加载可用库位
-    loadAvailableLocations();
-
-    // 显示库位选择弹窗
-    showModal('locationModal');
+    completeInbound('normal');
 }
 
-function loadAvailableLocations() {
-    const select = document.getElementById('locationSelect');
-    select.innerHTML = '';
-    
-    // 模拟加载库位数据
-    const locations = ['1-5-12-1', '1-6-12-1', '2-5-12-1', '2-6-12-1'];
-    locations.forEach((loc, index) => {
-        const option = document.createElement('option');
-        option.value = loc;
-        option.textContent = loc + (index === 0 ? '（推荐）' : '');
-        select.appendChild(option);
-    });
-    
-    // 默认选中第一个推荐库位
-    select.selectedIndex = 0;
-}
-
-function confirmInbound() {
-    const location = document.getElementById('locationSelect').value;
-    if (!location) {
-        alert('请选择入库库位');
+function handleEmptyInbound() {
+    if (!currentContainer) {
+        alert('请先扫描容器编码');
         return;
     }
 
-    // 模拟提交入库
-    alert('入库成功！\n容器：' + currentContainer.code + '\n库位：' + location);
+    if (scannedMaterials.length > 0) {
+        alert('当前已添加物料，请使用“确认组盘”完成正常入库');
+        return;
+    }
 
-    // 重置状态
+    completeInbound('empty');
+}
+
+function completeInbound(mode) {
+    const inboundModeText = mode === 'empty' ? '无物料入库（异常）' : '正常组盘入库';
+    const inboundQtyMap = scannedMaterials.reduce(function(result, item) {
+        result[item.code] = normalizeQtyNumber((result[item.code] || 0) + item.qty);
+        return result;
+    }, {});
+    const inboundLineQtyMap = scannedMaterials.reduce(function(result, item) {
+        result[item.code] = result[item.code] || {};
+        (item.lineEntries || []).forEach(function(entry) {
+            result[item.code][entry.lineId] = normalizeQtyNumber((result[item.code][entry.lineId] || 0) + entry.qty);
+        });
+        return result;
+    }, {});
+
+    const updatedOrder = window.PDAInboundStore.updateOrder(currentOrder.id, function(order) {
+        const nextStatus = order.status === '待入库' ? '入库中' : order.status;
+        return {
+            id: order.id,
+            orderNo: order.orderNo,
+            inboundType: order.inboundType,
+            status: nextStatus,
+            assignStatus: order.assignStatus,
+            assignedContainers: order.assignedContainers || [],
+            materials: order.materials.map(function(material) {
+                const addedQty = mode === 'normal' ? (inboundQtyMap[material.code] || 0) : 0;
+                const addedLineQtyMap = mode === 'normal' ? (inboundLineQtyMap[material.code] || {}) : {};
+                return {
+                    code: material.code,
+                    name: material.name,
+                    plannedQty: material.plannedQty,
+                    inboundQty: normalizeQtyNumber(Math.min(material.plannedQty, material.inboundQty + addedQty)),
+                    lineItems: (material.lineItems || []).map(function(lineItem) {
+                        const addedLineQty = addedLineQtyMap[lineItem.lineId] || 0;
+                        return {
+                            lineId: lineItem.lineId,
+                            plannedQty: lineItem.plannedQty,
+                            inboundQty: normalizeQtyNumber(Math.min(lineItem.plannedQty, lineItem.inboundQty + addedLineQty))
+                        };
+                    })
+                };
+            })
+        };
+    });
+
+    if (updatedOrder) {
+        currentOrder = updatedOrder;
+    }
+
+    alert('入库成功！\n入库单：' + currentOrder.orderNo + '\n容器：' + currentContainer.code + '\n入库方式：' + inboundModeText);
     resetForm();
-    closeModal('locationModal');
 }
 
 function resetForm() {
     currentContainer = null;
     scannedMaterials = [];
+    pendingContainerCode = '';
+    resetLineQuantityInputs();
     document.getElementById('containerInfo').style.display = 'none';
     document.getElementById('materialScan').style.display = 'none';
     document.getElementById('scannedMaterials').style.display = 'none';
     document.getElementById('actionBar').style.display = 'none';
-    document.getElementById('fullPallet').checked = false;
+    document.getElementById('containerMismatchModal').classList.remove('active');
+    document.getElementById('containerCode').value = '';
+    document.getElementById('materialCode').value = '';
     document.getElementById('containerCode').focus();
-    
-    // 重新加载入库单信息
     loadInboundOrder();
-}
-
-function showModal(id) {
-    document.getElementById(id).classList.add('active');
-}
-
-function closeModal(id) {
-    document.getElementById(id).classList.remove('active');
 }

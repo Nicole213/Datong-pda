@@ -3,11 +3,11 @@ let currentPlan = null;
 let currentContainer = null;
 let materials = [];
 
+const IMAGE_TONES = ['#667eea', '#ff9f43', '#43b05c', '#d05656', '#3e8ed0'];
+
 document.addEventListener('DOMContentLoaded', function() {
-    // 加载盘点计划
     loadInventoryPlan();
 
-    // 扫描容器
     document.getElementById('scanContainerBtn').addEventListener('click', scanContainer);
     document.getElementById('containerCode').addEventListener('keypress', function(e) {
         if (e.key === 'Enter') {
@@ -15,13 +15,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // 清空容器输入
     document.getElementById('clearContainerBtn').addEventListener('click', function() {
         document.getElementById('containerCode').value = '';
         document.getElementById('containerCode').focus();
     });
 
-    // 扫描物料
     document.getElementById('scanMaterialBtn').addEventListener('click', scanMaterial);
     document.getElementById('materialCode').addEventListener('keypress', function(e) {
         if (e.key === 'Enter') {
@@ -29,50 +27,49 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // 清空物料输入
     document.getElementById('clearMaterialBtn').addEventListener('click', function() {
         document.getElementById('materialCode').value = '';
         document.getElementById('materialCode').focus();
     });
 
-    // 添加物料
     document.getElementById('addMaterialBtn').addEventListener('click', function() {
         showModal('addMaterialModal');
     });
 
-    // 完成盘点
     document.getElementById('completeBtn').addEventListener('click', completeInventory);
-
-    // 盘点数量弹窗
     document.getElementById('confirmInventoryBtn').addEventListener('click', confirmInventory);
     document.getElementById('cancelInventoryBtn').addEventListener('click', function() {
         closeModal('inventoryModal');
     });
-
-    // 添加物料弹窗
     document.getElementById('confirmAddBtn').addEventListener('click', confirmAddMaterial);
     document.getElementById('cancelAddBtn').addEventListener('click', function() {
         closeModal('addMaterialModal');
+    });    document.getElementById('closeImagePreviewBtn').addEventListener('click', function() {
+        closeModal('imagePreviewModal');
     });
-
-    // 确认入库
-    document.getElementById('confirmLocationBtn').addEventListener('click', confirmReturn);
-    document.getElementById('cancelLocationBtn').addEventListener('click', function() {
-        closeModal('locationModal');
+    document.getElementById('imagePreviewModal').addEventListener('click', function(event) {
+        if (event.target.id === 'imagePreviewModal') {
+            closeModal('imagePreviewModal');
+        }
     });
 });
 
 function loadInventoryPlan() {
-    // 模拟加载盘点计划
-    currentPlan = {
-        planNo: 'PD-2024-002',
-        scope: '指定库区',
-        owner: '李四'
-    };
+    const activePlan = window.PDAInventoryStore.getActivePlan();
+    if (!activePlan || activePlan.status !== '执行中') {
+        alert('请先在盘点计划列表中开始或继续盘点计划');
+        window.location.href = './盘点计划列表.html';
+        return;
+    }
 
+    currentPlan = activePlan;
     document.getElementById('planNo').textContent = currentPlan.planNo;
     document.getElementById('planScope').textContent = currentPlan.scope;
+    document.getElementById('planStatus').textContent = currentPlan.status;
+    document.getElementById('planStatus').className = 'text-primary';
     document.getElementById('planOwner').textContent = currentPlan.owner;
+    document.getElementById('planTime').textContent = currentPlan.plannedTime;
+    document.getElementById('portBadge').textContent = currentPlan.selectedPort || '盘点口 -';
 }
 
 function scanContainer() {
@@ -82,34 +79,14 @@ function scanContainer() {
         return;
     }
 
-    // 模拟扫描容器
     currentContainer = {
         code: code,
         type: '塑料托盘',
         location: '1-5-12-1'
     };
 
-    // 模拟加载容器物料
-    materials = [
-        { 
-            code: 'WL-2024-001', 
-            name: '物料A', 
-            bookQty: 50, 
-            inventoryQty: null,
-            isInventoried: false,
-            status: 'pending'
-        },
-        { 
-            code: 'WL-2024-002', 
-            name: '物料B', 
-            bookQty: 30, 
-            inventoryQty: null,
-            isInventoried: false,
-            status: 'pending'
-        }
-    ];
+    materials = buildContainerMaterials();
 
-    // 显示容器信息
     document.getElementById('currentContainer').textContent = currentContainer.code;
     document.getElementById('containerType').textContent = currentContainer.type;
     document.getElementById('containerLocation').textContent = currentContainer.location;
@@ -118,25 +95,105 @@ function scanContainer() {
     document.getElementById('materialList').style.display = 'block';
     document.getElementById('actionBar').style.display = 'block';
 
-    // 渲染物料列表
     renderMaterials();
 
-    // 清空输入
     document.getElementById('containerCode').value = '';
     document.getElementById('materialCode').focus();
 }
 
+function buildContainerMaterials() {
+    return [
+        createMaterial({
+            code: 'WL-2024-001',
+            name: '物料A',
+            bookQty: 50,
+            inventoryQty: null,
+            isInventoried: false,
+            status: 'pending',
+            imageTone: IMAGE_TONES[0]
+        }),
+        createMaterial({
+            code: 'WL-2024-002',
+            name: '物料B',
+            bookQty: 30,
+            inventoryQty: null,
+            isInventoried: false,
+            status: 'pending',
+            imageTone: IMAGE_TONES[1]
+        }),
+        createMaterial({
+            code: 'WL-2024-018',
+            name: '辅料标签卷',
+            bookQty: 0,
+            inventoryQty: null,
+            needInventory: false,
+            isInventoried: true,
+            status: 'not-required',
+            imageTone: IMAGE_TONES[2]
+        })
+    ];
+}
+
+function createMaterial(config) {
+    const material = Object.assign({
+        code: '',
+        name: '',
+        bookQty: 0,
+        inventoryQty: null,
+        isInventoried: false,
+        status: 'pending',
+        isNew: false,
+        needInventory: true,
+        highlighted: false,
+        imageTone: IMAGE_TONES[0],
+        imageUrl: ''
+    }, config || {});
+
+    if (!material.imageUrl) {
+        material.imageUrl = createMaterialImageDataUri(material.code, material.name, material.imageTone);
+    }
+
+    return material;
+}
+
+function createMaterialImageDataUri(code, name, tone) {
+    const displayCode = escapeHtml(code || '未命名物料');
+    const displayName = escapeHtml(name || '物料图片');
+    const accent = tone || IMAGE_TONES[0];
+    const svg = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">',
+        '<defs>',
+        '<linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">',
+        '<stop offset="0%" stop-color="#ffffff"/>',
+        '<stop offset="100%" stop-color="#eef2ff"/>',
+        '</linearGradient>',
+        '</defs>',
+        '<rect width="320" height="240" rx="24" fill="url(#bg)"/>',
+        '<rect x="24" y="24" width="272" height="192" rx="18" fill="' + accent + '" opacity="0.16"/>',
+        '<circle cx="250" cy="72" r="32" fill="' + accent + '" opacity="0.26"/>',
+        '<rect x="42" y="58" width="146" height="18" rx="9" fill="' + accent + '" opacity="0.24"/>',
+        '<rect x="42" y="94" width="184" height="76" rx="14" fill="#ffffff" opacity="0.95"/>',
+        '<text x="42" y="140" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#2f3268">', displayCode, '</text>',
+        '<text x="42" y="198" font-family="Arial, sans-serif" font-size="18" fill="#4a5570">', displayName, '</text>',
+        '</svg>'
+    ].join('');
+
+    return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+}
+
 function renderMaterials() {
-    const html = materials.map((m, index) => {
-        const diff = m.inventoryQty !== null ? m.inventoryQty - m.bookQty : 0;
+    const html = materials.map(function(material, index) {
+        const needInventory = material.needInventory !== false;
+        const isNewTag = material.isNew ? '<span class="material-tag new">新增</span>' : '';
+        const statusText = getMaterialStatusText(material);
+        const statusClass = needInventory ? material.status : 'not-required';
+        const diff = material.inventoryQty !== null ? material.inventoryQty - material.bookQty : 0;
         const diffClass = diff > 0 ? 'diff-positive' : (diff < 0 ? 'diff-negative' : '');
         const diffText = diff > 0 ? '+' + diff : diff;
-        const isNewTag = m.isNew ? '<span style="color: #ff9800; font-size: 12px; margin-left: 4px;">(新增)</span>' : '';
-        
-        // 计算盘点结果
+
         let inventoryResult = '-';
         let resultClass = '';
-        if (m.inventoryQty !== null) {
+        if (material.inventoryQty !== null) {
             if (diff > 0) {
                 inventoryResult = '盘盈';
                 resultClass = 'diff-positive';
@@ -145,42 +202,75 @@ function renderMaterials() {
                 resultClass = 'diff-negative';
             } else {
                 inventoryResult = '正常';
-                resultClass = '';
             }
         }
 
         return `
-            <div class="material-card ${m.highlighted ? 'highlighted' : ''} ${m.isInventoried ? 'inventoried' : ''}">
-                <div class="material-header">
-                    <span class="material-code">${m.code}${isNewTag}</span>
-                    <span class="material-status ${m.status}">${m.isInventoried ? '已盘点' : '待盘点'}</span>
+            <div class="material-card ${material.highlighted ? 'highlighted' : ''} ${needInventory && material.isInventoried ? 'inventoried' : ''} ${!needInventory ? 'no-inventory' : ''}">
+                <div class="material-card-body">
+                    <button type="button" class="material-thumb-btn" onclick="openImagePreview(${index})">
+                        <img class="material-thumb" src="${material.imageUrl}" alt="${escapeHtml(material.code)}物料图片">
+                        <span class="material-thumb-tip">点击查看大图</span>
+                    </button>
+                    <div class="material-main">
+                        <div class="material-header">
+                            <span class="material-code">${escapeHtml(material.code)}${isNewTag}</span>
+                            <span class="material-status ${statusClass}">${statusText}</span>
+                        </div>
+                        <div class="material-name">${escapeHtml(material.name)}</div>
+                        ${needInventory ? `
+                            <div class="material-info">
+                                <label>账面数量：</label>
+                                <span>${material.bookQty}</span>
+                            </div>
+                            <div class="material-info">
+                                <label>盘点数量：</label>
+                                <span>${material.inventoryQty !== null ? material.inventoryQty : '-'}</span>
+                            </div>
+                            ${material.inventoryQty !== null ? `
+                                <div class="material-info">
+                                    <label>盘点差异：</label>
+                                    <span class="${diffClass}">${diffText}</span>
+                                </div>
+                                <div class="material-info">
+                                    <label>盘点结果：</label>
+                                    <span class="${resultClass}">${inventoryResult}</span>
+                                </div>
+                            ` : ''}
+                            <button class="inventory-btn" onclick="showInventoryModal(${index})" ${material.isInventoried ? 'disabled' : ''}>
+                                ${material.isInventoried ? '已盘点' : '盘点'}
+                            </button>
+                        ` : `
+                            <div class="material-note no-inventory-note">该物料不在本次盘点范围内，无需盘点。</div>
+                        `}
+                    </div>
                 </div>
-                <div class="material-name">${m.name}</div>
-                <div class="material-info">
-                    <label>账面数量：</label>
-                    <span>${m.bookQty}</span>
-                </div>
-                <div class="material-info">
-                    <label>盘点数量：</label>
-                    <span>${m.inventoryQty !== null ? m.inventoryQty : '-'}</span>
-                </div>
-                ${m.inventoryQty !== null ? `
-                <div class="material-info">
-                    <label>盘点差异：</label>
-                    <span class="${diffClass}">${diffText}</span>
-                </div>
-                <div class="material-info">
-                    <label>盘点结果：</label>
-                    <span class="${resultClass}">${inventoryResult}</span>
-                </div>
-                ` : ''}
-                <button class="inventory-btn" onclick="showInventoryModal(${index})" ${m.isInventoried ? 'disabled' : ''}>
-                    ${m.isInventoried ? '已盘点' : '盘点'}
-                </button>
             </div>
         `;
     }).join('');
+
     document.getElementById('materials').innerHTML = html;
+}
+
+function getMaterialStatusText(material) {
+    if (material.needInventory === false) {
+        return '无需盘点';
+    }
+    return material.isInventoried ? '已盘点' : '待盘点';
+}
+
+function highlightMaterial(code) {
+    materials.forEach(function(item) {
+        item.highlighted = (item.code === code);
+    });
+    renderMaterials();
+
+    setTimeout(function() {
+        const highlighted = document.querySelector('.material-card.highlighted');
+        if (highlighted) {
+            highlighted.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }, 100);
 }
 
 function scanMaterial() {
@@ -190,66 +280,57 @@ function scanMaterial() {
         return;
     }
 
-    // 查找物料
-    const materialIndex = materials.findIndex(m => m.code === code);
-    
+    const materialIndex = materials.findIndex(function(material) {
+        return material.code === code;
+    });
+
     if (materialIndex === -1) {
-        // 扫描到计划盘点范围以外的物料，自动添加新物料
-        materials.push({
+        materials.push(createMaterial({
             code: code,
             name: '物料名称-' + code,
             bookQty: 0,
             inventoryQty: null,
             isInventoried: false,
             status: 'pending',
-            isNew: true  // 标记为新增物料
-        });
-        
+            isNew: true,
+            imageTone: IMAGE_TONES[materials.length % IMAGE_TONES.length]
+        }));
+
         renderMaterials();
-        
-        // 显示新物料的盘点弹窗
         showInventoryModal(materials.length - 1);
     } else {
         const material = materials[materialIndex];
-        
-        // 检查是否已盘点
+        highlightMaterial(code);
+
+        if (material.needInventory === false) {
+            alert('该物料不在本次盘点范围内，无需盘点。');
+            document.getElementById('materialCode').value = '';
+            return;
+        }
+
         if (material.isInventoried) {
             if (!confirm('该物料已盘点，是否重新盘点？')) {
                 document.getElementById('materialCode').value = '';
                 return;
             }
         }
-        
-        // 高亮物料
-        materials.forEach(m => {
-            m.highlighted = (m.code === code);
-        });
-        renderMaterials();
 
-        // 滚动到高亮物料
-        setTimeout(() => {
-            const highlighted = document.querySelector('.material-card.highlighted');
-            if (highlighted) {
-                highlighted.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-        }, 100);
-
-        // 显示盘点弹窗
         showInventoryModal(materialIndex);
     }
 
-    // 清空输入
     document.getElementById('materialCode').value = '';
 }
 
 function showInventoryModal(index) {
     const material = materials[index];
-    
+    if (!material || material.needInventory === false) {
+        return;
+    }
+
     document.getElementById('modalMaterialCode').textContent = material.code;
     document.getElementById('modalMaterialName').textContent = material.name;
     document.getElementById('modalBookQty').textContent = material.bookQty;
-    
-    // 如果是新增物料，盘点数量为空；否则默认为账面数量
+
     if (material.isNew) {
         document.getElementById('inventoryQty').value = '';
     } else {
@@ -257,18 +338,27 @@ function showInventoryModal(index) {
     }
 
     showModal('inventoryModal');
-
-    // 保存当前物料索引
     window.currentMaterialIndex = index;
 
-    // 聚焦到数量输入框
-    setTimeout(() => {
+    setTimeout(function() {
         const input = document.getElementById('inventoryQty');
         input.focus();
         if (input.value) {
             input.select();
         }
     }, 100);
+}
+
+function openImagePreview(index) {
+    const material = materials[index];
+    if (!material) {
+        return;
+    }
+
+    document.getElementById('previewImage').src = material.imageUrl;
+    document.getElementById('previewMaterialCode').textContent = material.code;
+    document.getElementById('previewMaterialName').textContent = material.name;
+    showModal('imagePreviewModal');
 }
 
 function confirmInventory() {
@@ -280,8 +370,7 @@ function confirmInventory() {
         return;
     }
 
-    const qty = parseInt(qtyInput);
-
+    const qty = parseInt(qtyInput, 10);
     if (isNaN(qty) || qty < 0) {
         alert('请输入有效数量');
         return;
@@ -290,15 +379,15 @@ function confirmInventory() {
     materials[index].inventoryQty = qty;
     materials[index].isInventoried = true;
     materials[index].status = 'completed';
-    materials[index].highlighted = false;  // 取消高亮
-    
+    materials[index].highlighted = false;
+
     closeModal('inventoryModal');
     renderMaterials();
 }
 
 function confirmAddMaterial() {
     const code = document.getElementById('newMaterialCode').value.trim();
-    const qty = parseInt(document.getElementById('newMaterialQty').value);
+    const qty = parseInt(document.getElementById('newMaterialQty').value, 10);
 
     if (!code) {
         alert('请扫描物料编码');
@@ -310,84 +399,45 @@ function confirmAddMaterial() {
         return;
     }
 
-    // 添加新物料
-    materials.push({
+    materials.push(createMaterial({
         code: code,
         name: '物料名称-' + code,
         bookQty: 0,
         inventoryQty: qty,
         isInventoried: true,
-        status: 'completed'
-    });
+        status: 'completed',
+        imageTone: IMAGE_TONES[materials.length % IMAGE_TONES.length]
+    }));
 
     closeModal('addMaterialModal');
     renderMaterials();
-
-    // 清空输入
     document.getElementById('newMaterialCode').value = '';
     document.getElementById('newMaterialQty').value = '1';
 }
 
 function completeInventory() {
-    const pending = materials.filter(m => !m.isInventoried);
+    const pending = materials.filter(function(material) {
+        return material.needInventory !== false && !material.isInventoried;
+    });
     if (pending.length > 0) {
-        if (!confirm(`还有${pending.length}个物料未盘点，确认完成盘点？\n未盘点的物料将按盘点数量为0处理。`)) {
+        if (!confirm('还有' + pending.length + '个物料未盘点，确认完成盘点？\n未盘点的物料将按盘点数量为0处理。')) {
             return;
         }
-        
-        // 将未盘点的物料盘点数量设置为0
-        pending.forEach(m => {
-            m.inventoryQty = 0;
-            m.isInventoried = true;
-            m.status = 'completed';
+
+        pending.forEach(function(material) {
+            material.inventoryQty = 0;
+            material.isInventoried = true;
+            material.status = 'completed';
         });
-        
-        // 更新物料列表显示
+
         renderMaterials();
     }
 
-    // 设置弹窗中的容器信息
-    document.getElementById('modalContainerCode').textContent = currentContainer.code;
-    document.getElementById('modalContainerType').textContent = currentContainer.type;
-
-    // 加载可用库位
-    loadAvailableLocations();
-
-    // 显示库位选择弹窗
-    showModal('locationModal');
+    executeDirectInbound();
 }
 
-function loadAvailableLocations() {
-    const select = document.getElementById('locationSelect');
-    select.innerHTML = '';
-    
-    // 模拟加载适配该容器的空库位数据
-    const locations = ['1-5-12-1', '1-6-12-1', '2-5-12-1', '2-6-12-1'];
-    locations.forEach((loc, index) => {
-        const option = document.createElement('option');
-        option.value = loc;
-        option.textContent = loc + (index === 0 ? '（推荐）' : '');
-        select.appendChild(option);
-    });
-    
-    // 默认选中第一个推荐库位
-    select.selectedIndex = 0;
-}
-
-function confirmReturn() {
-    const location = document.getElementById('locationSelect').value;
-    if (!location) {
-        alert('请选择入库库位');
-        return;
-    }
-
-    // 模拟提交入库任务
-    alert('入库任务生成成功！\n容器：' + currentContainer.code + '\n库位：' + location);
-
-    // 关闭弹窗
-    closeModal('locationModal');
-
-    // 重置状态
+function executeDirectInbound() {
+    alert('入库任务生成成功！\n盘点计划：' + currentPlan.planNo + '\n容器：' + currentContainer.code + '\n已直接执行入库。');
     resetForm();
 }
 
@@ -399,6 +449,16 @@ function resetForm() {
     document.getElementById('materialList').style.display = 'none';
     document.getElementById('actionBar').style.display = 'none';
     document.getElementById('containerCode').focus();
+    loadInventoryPlan();
+}
+
+function escapeHtml(value) {
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 function showModal(id) {
@@ -407,4 +467,10 @@ function showModal(id) {
 
 function closeModal(id) {
     document.getElementById(id).classList.remove('active');
+    if (id === 'inventoryModal') {
+        window.currentMaterialIndex = null;
+    }
+    if (id === 'imagePreviewModal') {
+        document.getElementById('previewImage').src = '';
+    }
 }

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>空托入库作业 - PDA</title>
+    <link rel="stylesheet" href="../styles/pda-common.css">
+    <link rel="stylesheet" href="../styles/pda-empty-pallet.css">
+</head>
+<body>
+    <div class="pda-container empty-pallet-page">
+        <div class="pda-header">
+            <button class="back-btn" onclick="history.back()">← 返回</button>
+            <h1>空托入库</h1>
+            <div class="port-badge">空托入库</div>
+        </div>
+
+        <div class="scan-card hero-scan-card">
+            <div class="card-title">
+                <span>扫描容器编码</span>
+                <button class="icon-btn" id="clearContainerBtn">🗑️</button>
+            </div>
+            <div class="scan-input-group">
+                <input type="text" class="scan-input" id="containerCode" placeholder="请扫描或输入空托容器编码" autocomplete="off" autofocus>
+                <button class="scan-btn" id="scanContainerBtn">扫描</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="confirmEmptyPalletModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>确认空托入库</h3>
+            </div>
+            <div class="modal-body">
+                <div class="warning-msg confirm-tip">确认将该空托容器入库吗？</div>
+                <div class="confirm-code-box" id="confirmContainerCode">-</div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn secondary" id="cancelConfirmBtn">取消</button>
+                <button class="modal-btn primary" id="confirmInboundBtn">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../scripts/pda-empty-pallet.js"></script>
+</body>
+</html>

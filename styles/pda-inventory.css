@@ -6,14 +6,15 @@
 }
 
 .material-card {
-    background: #f9f9f9;
+    background: linear-gradient(180deg, #fbfbff 0%, #f6f8ff 100%);
     padding: 12px;
-    border-radius: 8px;
+    border-radius: 12px;
     border-left: 4px solid #667eea;
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.08);
 }
 
 .material-card.highlighted {
-    background: #fff3e0;
+    background: linear-gradient(180deg, #fff9ef 0%, #fff3e0 100%);
     border-left-color: #ff9800;
 }
 
@@ -21,23 +22,82 @@
     border-left-color: #4caf50;
 }
 
-.material-card .material-header {
+.material-card.no-inventory {
+    border-left-color: #9aa3ad;
+    background: linear-gradient(180deg, #f8f8f8 0%, #f1f3f5 100%);
+}
+
+.material-card-body {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.material-thumb-btn {
+    width: 80px;
+    flex-shrink: 0;
+    border: none;
+    background: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.material-thumb {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 12px;
+    background: #eef1ff;
+    box-shadow: 0 8px 20px rgba(67, 87, 167, 0.18);
+}
+
+.material-thumb-tip {
+    color: #5668d8;
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.material-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.material-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    gap: 8px;
     margin-bottom: 8px;
 }
 
-.material-card .material-code {
-    font-weight: 600;
+.material-code {
+    font-weight: 700;
     color: #333;
+    word-break: break-all;
 }
 
-.material-card .material-status {
+.material-tag.new {
+    display: inline-flex;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fff1dc;
+    color: #d67a00;
+    font-size: 11px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+.material-status {
     padding: 4px 8px;
-    border-radius: 4px;
+    border-radius: 999px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .material-status.pending {
@@ -50,55 +110,108 @@
     color: #2e7d32;
 }
 
-.material-card .material-name {
+.material-status.not-required {
+    background: #eceff1;
+    color: #5f6b75;
+}
+
+.material-name {
     color: #666;
     font-size: 13px;
     margin-bottom: 8px;
 }
 
-.material-card .material-info {
+.material-info {
     display: flex;
     justify-content: space-between;
     font-size: 13px;
     margin-bottom: 4px;
+    gap: 8px;
 }
 
-.material-card .material-info label {
+.material-info label {
     color: #999;
 }
 
-.material-card .material-info span {
+.material-info span {
     color: #333;
     font-weight: 600;
+    text-align: right;
 }
 
-.material-card .material-info .diff-positive {
+.material-info .diff-positive {
     color: #4caf50;
 }
 
-.material-card .material-info .diff-negative {
+.material-info .diff-negative {
     color: #f44336;
 }
 
-.material-card .inventory-btn {
+.material-note {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.no-inventory-note {
+    background: #edf0f3;
+    color: #5f6b75;
+}
+
+.inventory-btn {
     width: 100%;
     background: #667eea;
     color: white;
     border: none;
     padding: 10px;
-    border-radius: 6px;
+    border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    margin-top: 8px;
+    margin-top: 10px;
 }
 
-.material-card .inventory-btn:active {
+.inventory-btn:active {
     opacity: 0.8;
 }
 
-.material-card .inventory-btn:disabled {
+.inventory-btn:disabled {
     background: #e0e0e0;
     color: #999;
     cursor: not-allowed;
+}
+
+.image-preview-modal {
+    max-width: 360px;
+}
+
+.image-preview-body {
+    padding: 16px;
+}
+
+.preview-image {
+    width: 100%;
+    display: block;
+    border-radius: 14px;
+    background: #f3f5f8;
+    box-shadow: 0 12px 28px rgba(62, 75, 122, 0.18);
+}
+
+.preview-meta {
+    margin-top: 14px;
+    text-align: center;
+}
+
+.preview-code {
+    color: #2f3268;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.preview-name {
+    color: #666;
+    font-size: 13px;
+    margin-top: 4px;
 }
